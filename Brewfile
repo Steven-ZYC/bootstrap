@@ -61,13 +61,12 @@ brew "shfmt"
 # cask "raycast"             # launcher, clipboard history, window management
 # cask "stats"               # menu bar CPU, memory, network and battery
 # cask "iina"                # media player
-# cask "tailscale-app"       # VPN mesh for reaching your NAS or router remotely
-# cask "visual-studio-code"  # editor
 # cask "wireshark-app"       # packet capture, handy for router and network work
 
 cask "aldente"
 cask "blackhole-2ch"
 cask "blender"
+cask "blip"
 cask "brave-browser"
 cask "discord"
 cask "docker-desktop"
@@ -85,8 +84,10 @@ cask "signal"
 cask "skim"
 cask "slack"
 cask "tableplus"
+cask "tailscale-app"
 cask "tldraw"
 cask "transmission"
+cask "visual-studio-code"
 cask "wacom-tablet"
 cask "whatsapp"
 
