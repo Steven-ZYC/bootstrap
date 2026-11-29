@@ -1,41 +1,37 @@
 #!/usr/bin/env bash
-
-# Link 'firefox/user.js' and 'firefox/userChrome.css' into every Firefox profile
-# Profiles added later need a re-run of this script
-
-PROFILES_DIR="$HOME/Library/Application Support/Firefox/Profiles"
-FIREFOX_DIR="$(cd "$(dirname "$0")" && pwd)/firefox"
-
-# Every profile has its own folder here, including ones about:profiles hides
+set -eu
+dir="$(cd "$(dirname "$0")" && pwd)"
+profiles_dir="$HOME/Library/Application Support/Firefox/Profiles"
 shopt -s nullglob
-profiles=("$PROFILES_DIR"/*/)
-
-# Firefox only creates its profiles on first launch
+profiles=("$profiles_dir"/*/)
 if [ "${#profiles[@]}" -eq 0 ]; then
     open -a Firefox
-    echo "Waiting for Firefox to create a profile (press enter to skip)"
-    until [ "${#profiles[@]}" -gt 0 ]; do
-        if read -r -t 2 _ < /dev/tty; then
-            echo "Skipping, re-run this script once Firefox has started"
-            exit 0
-        fi
-        profiles=("$PROFILES_DIR"/*/)
-    done
-
-    # The first launch creates more than one profile, give it a moment
-    sleep 2
-    profiles=("$PROFILES_DIR"/*/)
-    RESTART_NEEDED="yes"
+    echo "Open Firefox once; press Enter to apply preferences or Ctrl-C to stop."
+    read -r _ < /dev/tty
+    profiles=("$profiles_dir"/*/)
 fi
-
+[ "${#profiles[@]}" -gt 0 ] || { echo "No Firefox profiles; re-run this script later." >&2; exit 1; }
+failed=0
 for profile in "${profiles[@]}"; do
-    echo "Linking user.js and userChrome.css into $(basename "$profile")"
-    ln -sf "$FIREFOX_DIR/user.js" "$profile/user.js"
-    mkdir -p "$profile/chrome"
-    ln -sf "$FIREFOX_DIR/userChrome.css" "$profile/chrome/userChrome.css"
+    target="$profile/user.js"
+    if [ -L "$target" ]; then
+        echo "Skipping symlink $target; migrate it manually." >&2
+        failed=1
+        continue
+    fi
+    if [ -f "$target" ] && [ ! -e "$target.bootstrap-backup" ]; then
+        cp -p "$target" "$target.bootstrap-backup"
+    fi
+    tmp="$(mktemp "$profile/.bootstrap-user.XXXXXX")"
+    if [ -f "$target" ]; then
+        awk '/^\/\/ BEGIN BOOTSTRAP MANAGED$/ {skip=1; next} /^\/\/ END BOOTSTRAP MANAGED$/ {skip=0; next} !skip {print} END {if(skip) exit 1}' "$target" > "$tmp" || { rm -f "$tmp"; exit 1; }
+    fi
+    {
+        printf '\n// BEGIN BOOTSTRAP MANAGED\n'
+        cat "$dir/firefox/user.js"
+        printf '// END BOOTSTRAP MANAGED\n'
+    } >> "$tmp"
+    mv "$tmp" "$target"
 done
-
-# Firefox reads user.js and userChrome.css only at startup
-if [ -n "${RESTART_NEEDED:-}" ]; then
-    echo "Restart Firefox to load user.js and userChrome.css"
-fi
+echo "Restart Firefox to apply vertical tabs and AI preferences."
+exit "$failed"

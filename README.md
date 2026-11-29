@@ -1,46 +1,32 @@
 # Bootstrap
 
-**English** | [简体中文](README.zh-CN.md)
+English | [简体中文](README.zh-CN.md)
 
-Automatically set up a new Mac from scratch.
+Apple Silicon macOS development and research workstation setup.
 
-## TL;DR Run the installer
+## Run
 
+Install Apple Command Line Tools with `xcode-select --install` if needed. Complete the GUI installation first.
+
+```bash
+mkdir -p ~/git
+git clone --branch hardening https://github.com/Steven-ZYC/bootstrap.git ~/git/bootstrap
+cd ~/git/bootstrap
+# Review files and git rev-parse HEAD before executing.
+bash install.sh
 ```
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Steven-ZYC/bootstrap/main/install.sh)"
-```
 
-The installer opens a browser twice for a GitHub device-code prompt: once to log in
-and upload this machine's SSH key, and once to hand the key-management scopes back
-afterwards so the everyday token keeps only the default permissions.
+After merging, use the main branch instead. For a reproducible script revision, checkout a reviewed commit before running. The installer uses the local checkout, never pulls or clones a different bootstrap revision. Software versions are not pinned. Re-run from the checkout; update it manually if desired.
 
-The script is idempotent so you can re-run it as often as you want once it's installed.
+- Homebrew: Brewfile; App Store login is manual.
+- npm: Codex and Pi Coding Agent; authentication is manual.
+- ArtCraft Launcher: latest stable official GitHub DMG, ARM64 preferred, universal fallback, digest/signature/architecture checks.
+- MacTeX No GUI, Noto fonts, Zotero and VS Code LaTeX Workshop.
+- macOS: tap-to-click only (plus requested hostname and optional SSH setup); only Dock pinned apps are changed. Firefox: vertical tabs and AI opt-out only.
+- See [Neovim quickstart](docs/NEOVIM-QUICKSTART.md) and run `bash verify.sh` after installation.
 
-The installer asks for your password once at the start, then installs a temporary
-`/etc/sudoers.d/bootstrap-nopasswd` rule so the rest of the run you never have to enter
-your password again. While that rule exists, everything the run executes can become
-root, so set `PASSWORDLESS_SUDO=0` at the top of `install.sh` if you'd rather not.
+## Security and existing machines
 
-## Safety notes
+No passwordless sudo by default; the installer asks for admin authentication and keeps it alive. Remote Login is not enabled unless USE_SSH=1 is configured; existing Remote Login state is not changed by default. GitHub key-management scopes are removed after SSH setup; follow the warning if interrupted. Use a nonempty SSH passphrase when prompted. Global Git signing is enabled. Existing GitHub authentication may be reused; check the account. FileVault and firewall are reported, not modified. No Gatekeeper bypass. Other Git repositories in github-repos.txt are cloned; executing a home installer requires RUN_HOME_INSTALL=1. Only trust repositories you control.
 
-- The one-liner runs whatever is on `main`. For a fixed version, replace `main` in the
-  URL with a full commit SHA you have read.
-- The SSH key is created with a passphrase that goes in the macOS Keychain.
-- Remote Login (sshd) stays off unless you set `USE_SSH=1`. When on, only key logins
-  are allowed, so add your public key to `~/.ssh/authorized_keys` first.
-- The GitHub token only gets key-management scopes while the key is uploaded. Every run
-  checks for them and removes them if they are still there.
-- `github-repos.txt` lists repos that are cloned, and a repo named `home` with an
-  `install.sh` is executed. Only list repos you control.
-- Turn on FileVault and the macOS firewall by hand, the installer doesn't.
-
-## Customization
-
-I recommend customizing the following files to your own needs:
-
-- Brewfile, which also has suggested additions at the bottom of the formulas and
-  commented-out casks
-- `install.sh`'s settings at the top of the file
-- `spaces-items.txt`, which app goes on which Desktop (Desktop number, bundle ID)
-- `firefox/user.js` and `firefox/userChrome.css`, linked into every Firefox profile
-  by `firefox-setup.sh` (restart Firefox to see changes)
+Dock and existing Firefox user.js are backed up before changes. Removed packages/settings are not automatically uninstalled or reverted on previously bootstrapped Macs. Old Firefox symlinks must be migrated manually. Verify actual GUI behavior, fonts and agent sign-in on a real Mac. No automated end-to-end hardware test has been performed.

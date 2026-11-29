@@ -1,9 +1,8 @@
-/Applications/Ghostty.app
+/System/Applications/Utilities/Terminal.app
 /Applications/Firefox.app
-/System/Applications/Messages.app
+/Applications/Visual Studio Code.app
 /System/Applications/Mail.app
 /System/Applications/Calendar.app
 /System/Applications/Reminders.app
 /System/Applications/Notes.app
-/System/Applications/Podcasts.app
-/Applications/Blender.app
+/System/Applications/System Settings.app

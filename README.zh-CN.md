@@ -1,43 +1,33 @@
 # Bootstrap
 
-[English](README.md) | **简体中文**
+[English](README.md) | 简体中文
 
-从零开始，自动配置一台全新的 Mac。
+面向 Apple Silicon Mac 的开发、科研工作站初始化。
 
-## 快速开始：运行安装脚本
+## 安装
 
+如尚未安装 Apple Command Line Tools，先执行 `xcode-select --install` 并完成图形界面安装。
+
+```bash
+mkdir -p ~/git
+git clone --branch hardening https://github.com/Steven-ZYC/bootstrap.git ~/git/bootstrap
+cd ~/git/bootstrap
+# 审阅脚本，并用 git rev-parse HEAD 确认版本
+bash install.sh
 ```
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Steven-ZYC/bootstrap/main/install.sh)"
-```
 
-安装过程中会两次打开浏览器，进行 GitHub 设备码验证：第一次用于登录并上传这台电脑的
-SSH 密钥；第二次用于交还密钥管理权限，这样日常使用的令牌（token）只保留默认权限。
+合并后将分支改为 main。可检出已审阅的完整 commit 固定脚本版本；安装器使用本地检出文件，不会切换分支或自动拉取另一个版本。软件版本本身不锁定。重复运行时直接在仓库目录执行。
 
-脚本是幂等的，安装完成后可以随时重复运行。
+- Homebrew / App Store：Brewfile；App Store 需手动登录。
+- npm：Codex CLI、Pi Coding Agent；不自动认证。
+- ArtCraft Launcher：官方 GitHub 最新正式 DMG，优先 ARM64，支持 Universal 回退，验证 SHA256、签名和架构。
+- 科研：MacTeX No GUI、Noto 多语言字体、Zotero、LaTeX Workshop。
+- macOS：仅开启触控板轻点（另含主机名和可选 SSH 设置）；Dock 只改固定应用。
+- Firefox：仅垂直标签及关闭 AI；保留其他已有设置。
+- [Neovim 速查](docs/NEOVIM-QUICKSTART.md)；安装后运行 `bash verify.sh`。
 
-安装开始时会要求输入一次密码，然后写入一条临时规则
-`/etc/sudoers.d/bootstrap-nopasswd`，之后整个过程无需再输入密码。这条规则存在期间，
-脚本运行的所有程序都可能获得 root 权限；如果你不希望这样，请把 `install.sh` 开头的
-`PASSWORDLESS_SUDO` 设为 `0`。
+## 安全与旧设备
 
-## 安全说明
+默认不开启免密码 sudo；会请求管理员授权并维持短期凭证。默认不主动开启或关闭已有远程登录；USE_SSH=1 时配置密钥认证。SSH 密钥请设置非空口令。GitHub 密钥管理权限用完撤销；异常退出时按提示处理。默认开启 Git 提交签名，已有 GitHub 登录会被复用，请确认账号。FileVault 和系统防火墙只检测、不改动。不绕过 Gatekeeper。个人仓库由 github-repos.txt 管理，home 安装器仅在 RUN_HOME_INSTALL=1 时运行。
 
-- 一行命令运行的是 `main` 分支上的最新内容。如果想固定版本，请把链接中的 `main`
-  换成你已审阅过的完整 commit SHA。
-- SSH 密钥会带口令（passphrase）创建，并保存在 macOS 钥匙串中。
-- 远程登录（sshd）默认保持关闭，只有设置 `USE_SSH=1` 才会开启。开启后只允许密钥登录，
-  所以请先把你的公钥加入 `~/.ssh/authorized_keys`。
-- GitHub 令牌只在上传密钥期间拥有密钥管理权限。每次运行都会检查，如果权限还在就会移除。
-- `github-repos.txt` 中列出的仓库会被克隆，其中名为 `home` 且带有 `install.sh` 的仓库
-  会被直接执行。请只列出你自己掌控的仓库。
-- FileVault 和 macOS 防火墙需要你手动开启，安装脚本不会替你开启。
-
-## 自定义
-
-建议根据自己的需要修改以下文件：
-
-- `Brewfile`：公式（formulae）末尾有一些推荐的软件，另外还有被注释掉的 cask 可按需启用
-- `install.sh` 开头的设置项
-- `spaces-items.txt`：哪个应用放在哪个桌面（桌面编号、Bundle ID）
-- `firefox/user.js` 和 `firefox/userChrome.css`：由 `firefox-setup.sh` 链接到每个
-  Firefox 配置文件中（修改后需重启 Firefox 才能生效）
+Dock 与已有 Firefox user.js 修改前备份；旧版安装过的应用和偏好不会自动卸载或复原，旧 Firefox 软链接需要手动迁移。真实 Mac 上仍需验收应用启动、字体、Agent 登录等。

@@ -1,2 +1,2 @@
-# One repo name per line, cloned from github.com/Steven-ZYC over ssh
-# A repo called "home" with an executable install.sh is run as your dotfiles installer
+# One repo name per line, cloned from github.com/Steven-ZYC over SSH.
+# RUN_HOME_INSTALL=1 explicitly opts in to executing ~/git/home/install.sh.

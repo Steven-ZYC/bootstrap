@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 
-# This script can run from a curl one-liner, will clone the rest of
-# the repo into a proper location
+# Run from a reviewed local checkout; never mix scripts from different refs.
 
 # Settings
 GITHUB_USERNAME="Steven-ZYC"
@@ -20,16 +19,29 @@ SSHD_DROPIN="/etc/ssh/sshd_config.d/050-bootstrap.conf"
 # Temporary NOPASSWD sudo rule for the length of the run. Everything the run
 # executes (Homebrew, casks, other repos) can become root while it exists.
 # Set to 0 to keep the password-once-plus-keepalive behaviour only
-PASSWORDLESS_SUDO=1
+PASSWORDLESS_SUDO=0
 SSH_DIR="$HOME/.ssh"
 SSH_KEY_FILE="$SSH_DIR/id_ed25519"
 ALLOWED_SIGNERS_FILE="$SSH_DIR/allowed_signers"
 GH_KEY_SCOPES="admin:public_key,admin:ssh_signing_key"
 GIT_DIR="$HOME/git"
-BOOTSTRAP_DIR="$GIT_DIR/$BOOTSTRAP_REPO_NAME"
+BOOTSTRAP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SUDOERS_FILE="/etc/sudoers.d/bootstrap-nopasswd"
 
 set -eu
+set -o pipefail
+
+if [ "$(uname -s)" != Darwin ] || [ "$(uname -m)" != arm64 ]; then
+    echo "Run this in a native Apple Silicon macOS terminal." >&2
+    exit 1
+fi
+[ -f "$BOOTSTRAP_DIR/Brewfile" ] || { echo "Clone the repository first." >&2; exit 1; }
+if ! xcode-select -p >/dev/null 2>&1; then
+    xcode-select --install || true
+    echo "Complete Command Line Tools installation, then re-run." >&2
+    exit 1
+fi
+
 
 # Utils
 GREEN='\033[0;32m'
@@ -91,7 +103,9 @@ install_passwordless_sudo() {
 }
 
 has_key_scopes() {
-    gh auth status --hostname github.com 2>&1 | grep -q "'admin:public_key'"
+    local status
+    status="$(gh auth status --hostname github.com 2>&1 || true)"
+    printf "%s\n" "$status" | grep -E "admin:public_key|admin:ssh_signing_key" >/dev/null
 }
 
 release_privileges() {
@@ -181,7 +195,7 @@ eval "$(/opt/homebrew/bin/brew shellenv)"
 
 green_echo "UPDATE HOMEBREW"
 brew update
-brew upgrade --yes
+ # Existing packages are not blanket-upgraded; brew bundle installs missing entries.
 
 green_echo "CHECK GITHUB CLI STATUS"
 if ! command -v gh &> /dev/null; then
@@ -192,6 +206,7 @@ else
 fi
 
 mkdir -p "$SSH_DIR"
+chmod 700 "$SSH_DIR"
 
 green_echo "CHECKING SSH KEY PAIR"
 if [ ! -f "$SSH_KEY_FILE" ]; then
@@ -226,24 +241,29 @@ else
     echo "All good"
 fi
 
+github_ssh_ok() {
+    local output
+    # GitHub intentionally exits nonzero after successful SSH authentication.
+    output="$(ssh -o ConnectTimeout=20 -o BatchMode=yes -o IdentitiesOnly=yes -i "$SSH_KEY_FILE" -T git@github.com 2>&1 || true)"
+    printf "%s\n" "$output" | grep -qi "successfully authenticated"
+}
+
 green_echo "CHECKING GITHUB SSH ACCESS"
-if ssh -o BatchMode=yes -o IdentitiesOnly=yes -i "$SSH_KEY_FILE" \
-    -T git@github.com 2>&1 | grep -q 'success'; then
+if github_ssh_ok; then
     echo "All good"
 else
     echo "Registering this machine's public key with GitHub"
 
     # Only needed when we were already logged in with the default scopes
-    if ! has_key_scopes; then
+    scope_status="$(gh auth status --hostname github.com 2>&1 || true)"
+    if [[ "$scope_status" != *admin:public_key* || "$scope_status" != *admin:ssh_signing_key* ]]; then
         gh auth refresh --hostname github.com --scopes "$GH_KEY_SCOPES"
     fi
 
     add_github_key authentication
     add_github_key signing
 
-    ssh -o BatchMode=yes -o IdentitiesOnly=yes -i "$SSH_KEY_FILE" \
-        -T git@github.com 2>&1 | grep -q 'success' \
-        || abort "SSH access to github.com is still not working."
+    github_ssh_ok || abort "SSH access to github.com is still not working."
 fi
 
 green_echo "CHECKING GITHUB TOKEN SCOPES"
@@ -283,35 +303,15 @@ if ! grep -qxF "$SIGNER_LINE" "$ALLOWED_SIGNERS_FILE" 2> /dev/null; then
 fi
 echo "All good"
 
-green_echo "ENSURE BOOTSTRAP REPOSITORY IS PULLED AND UPDATED"
 mkdir -p "$GIT_DIR"
-if [ -d "$BOOTSTRAP_DIR" ]
-then
-	echo "Refreshing the Bootstrap repository"
-	cd "$BOOTSTRAP_DIR"
-	git pull --ff-only
-	cd "$HOME"
-else
-	echo "Cloning the entire Bootstrap repository"
-	cd "$GIT_DIR"
-	git clone "git@github.com:$GITHUB_USERNAME/$BOOTSTRAP_REPO_NAME"
-	cd "$HOME"
-fi
 
 green_echo "INSTALLING ALL HOMEBREW PACKAGES"
-brew trust --formula asmvik/formulae/skhd
-brew trust --formula stripe/stripe-cli/stripe
-
 # mas can no longer sign in by itself, the App Store app has to do it
 if brew bundle check --verbose --file "$BOOTSTRAP_DIR/Brewfile" 2> /dev/null \
     | grep -q '→ App '; then
+    echo "Sign in to App Store if any listed App Store apps are missing."
     open -a "App Store"
-    read -r -p "Press enter once you've signed in to the App Store... " _ < /dev/tty
-fi
-
-WACOM_IS_NEW=""
-if ! brew list --cask wacom-tablet &> /dev/null; then
-    WACOM_IS_NEW="yes"
+    read -r -p "Press enter to continue... " _ < /dev/tty
 fi
 
 BUNDLE_FAILED=""
@@ -319,9 +319,6 @@ if ! brew bundle --no-upgrade --file "$BOOTSTRAP_DIR/Brewfile"; then
     BUNDLE_FAILED="yes"
 fi
 brew cleanup
-
-# Pin Neovim so it doesn't randomly break
-brew pin neovim
 
 green_echo "SETTING UP XCODE"
 XCODE_DEVELOPER_DIR="/Applications/Xcode.app/Contents/Developer"
@@ -336,23 +333,24 @@ else
 fi
 
 green_echo "SET PREFERENCES"
-"$BOOTSTRAP_DIR/preferences.sh"
+if ! bash "$BOOTSTRAP_DIR/preferences.sh"; then BUNDLE_FAILED=yes; fi
 
 green_echo "SETUP THE DOCK"
 cd "$BOOTSTRAP_DIR"
-./dock-setup.sh
+if ! bash ./dock-setup.sh; then BUNDLE_FAILED=yes; fi
 cd "$HOME"
 
-green_echo "ASSIGN APPS TO DESKTOPS"
-cd "$BOOTSTRAP_DIR"
-./spaces-setup.sh
-cd "$HOME"
+green_echo "SETTING FIREFOX PREFERENCES"
+if ! bash "$BOOTSTRAP_DIR/firefox-setup.sh"; then BUNDLE_FAILED=yes; fi
 
-green_echo "LINKING THE FIREFOX USERCHROME.CSS"
-"$BOOTSTRAP_DIR/firefox-setup.sh"
+green_echo "INSTALLING NPM AGENTS"
+if ! bash "$BOOTSTRAP_DIR/npm-setup.sh"; then BUNDLE_FAILED=yes; fi
 
-green_echo "KEEPING FIGMAAGENT OUT OF THE LOGIN ITEMS"
-"$BOOTSTRAP_DIR/figma-setup.sh"
+green_echo "INSTALLING LATEX ENVIRONMENT"
+if ! bash "$BOOTSTRAP_DIR/latex-setup.sh"; then BUNDLE_FAILED=yes; fi
+
+green_echo "INSTALLING ARTCRAFT LAUNCHER"
+if ! bash "$BOOTSTRAP_DIR/artcraft-setup.sh"; then BUNDLE_FAILED=yes; fi
 
 green_echo "INSTALLING GITHUB REPOSITORIES"
 while read -r repo; do
@@ -372,93 +370,17 @@ while read -r repo; do
     fi
 done < "$BOOTSTRAP_DIR/github-repos.txt"
 
-green_echo "INITIALIZING DROPBOX"
-DROPBOX_INFO="$HOME/.dropbox/info.json"
-
-# Signed in once Dropbox wrote its info file and the synced folders exist
-dropbox_ready() {
-    local path
-    [ -f "$DROPBOX_INFO" ] || return 1
-    while read -r path; do
-        [ -d "$path" ] || return 1
-    done < <(jq -r '.[].path' "$DROPBOX_INFO" 2> /dev/null)
-}
-
-if dropbox_ready; then
-    echo "All good"
-else
-    open -a Dropbox
-    echo "Waiting for the Dropbox sign-in (press enter to skip)"
-    until dropbox_ready; do
-        if read -r -t 5 _ < /dev/tty; then
-            echo "Skipping, Dropbox folders won't be linked"
-            break
-        fi
-    done
+# Running another repository's installer is an explicit opt-in.
+if [ "${RUN_HOME_INSTALL:-0}" = 1 ] && [ -x "$GIT_DIR/home/install.sh" ]; then
+    (cd "$GIT_DIR/home" && ./install.sh)
 fi
 
-green_echo "SETTING UP THE MAIL ACCOUNTS"
-MAIL_FAILED=""
-if ! "$BOOTSTRAP_DIR/mail-setup.sh"; then
-    MAIL_FAILED="yes"
-fi
+green_echo "VERIFYING INSTALLATION"
+if ! bash "$BOOTSTRAP_DIR/verify.sh"; then BUNDLE_FAILED=yes; fi
 
-green_echo "DOWNLOADING AND INSTALLING DOTFILE CONFIGS"
-# Runs whatever install.sh your "home" repo contains, so only list a repo
-# you control and trust
-if [ -x "$GIT_DIR/home/install.sh" ]; then
-    cd "$GIT_DIR/home"
-    ./install.sh
-    cd "$HOME"
-else
-    echo "No $GIT_DIR/home/install.sh, skipping the dotfiles"
-fi
-
-green_echo "STARTING SKHD"
-SKHD_PLIST="$HOME/Library/LaunchAgents/com.koekeishiya.skhd.plist"
-
-# --restart-service only works on a loaded service, --start-service loads it
-skhd_start() {
-    if launchctl print "gui/$(id -u)/com.koekeishiya.skhd" &> /dev/null; then
-        skhd --restart-service
-    else
-        skhd --start-service
-    fi
-}
-
-[ -f "$SKHD_PLIST" ] || skhd --install-service
-skhd_start
-
-# skhd needs Accessibility access, which only the user can grant
-sleep 2
-if ! pgrep -x skhd &> /dev/null; then
-    echo "Allow skhd under Accessibility (use + and Cmd+Shift+G to add"
-    echo "$(readlink -f "$(command -v skhd)") if it's not listed)"
-    open "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
-    read -r -p "Press enter once skhd is allowed... " _ < /dev/tty
-    skhd_start
-fi
-
-# The Wacom driver needs permissions only the user can grant, so ask once
-if [ -n "$WACOM_IS_NEW" ] && brew list --cask wacom-tablet &> /dev/null; then
-    green_echo "ALLOWING THE WACOM DRIVER"
-    echo "Allow the Wacom entries under Accessibility"
-    open "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
-    read -r -p "Press enter once they're allowed... " _ < /dev/tty
-    echo "Allow the Wacom entries under Input Monitoring"
-    open "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent"
-    read -r -p "Press enter once they're allowed... " _ < /dev/tty
-fi
-
-green_echo "ALL DONE"
+green_echo "INSTALLATION SUMMARY"
 if [ -n "$BUNDLE_FAILED" ]; then
-    echo "WARNING: some Brewfile entries failed to install, see the output above," >&2
-    echo "then run: brew bundle --file $BOOTSTRAP_DIR/Brewfile" >&2
+    echo "WARNING: one or more stages failed; review output and re-run." >&2
+    exit 1
 fi
-if [ -n "$MAIL_FAILED" ]; then
-    echo "WARNING: the Mail accounts weren't set up, see the output above," >&2
-    echo "then run: $BOOTSTRAP_DIR/mail-setup.sh" >&2
-fi
-
-echo "Open a new terminal window to load the new PATH and dotfiles"
-echo "Restart the Mac to load the audio driver and the key remapping"
+echo "Done. Open a new terminal for PATH changes."
