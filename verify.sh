@@ -11,7 +11,7 @@ check gtimeout 30 codex --version
 check gtimeout 30 pi --version
 check nmap --version
 check nvim --version
-for app in "/Applications/Zotero.app" "/Applications/Termius.app" "/Applications/ArtCraft Launcher.app"; do
+for app in "/Applications/Zotero.app" "/Applications/Termius.app" "/Applications/Royal TSX.app" "/Applications/ArtCraft Launcher.app"; do
     check test -d "$app"
 done
 for cmd in pdflatex xelatex lualatex latexmk biber tlmgr; do
