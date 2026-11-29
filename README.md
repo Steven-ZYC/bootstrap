@@ -1,5 +1,7 @@
 # Bootstrap
 
+**English** | [简体中文](README.zh-CN.md)
+
 Automatically set up a new Mac from scratch.
 
 ## TL;DR Run the installer
