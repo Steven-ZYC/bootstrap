@@ -11,7 +11,7 @@ check gtimeout 30 codex --version
 check gtimeout 30 pi --version
 check nmap --version
 check nvim --version
-for app in "/Applications/Zotero.app" "/Applications/Termius.app" "/Applications/Royal TSX.app" "/Applications/ArtCraft Launcher.app"; do
+for app in "/Applications/balenaEtcher.app" "/Applications/Zotero.app" "/Applications/Termius.app" "/Applications/Royal TSX.app" "/Applications/ArtCraft Launcher.app"; do
     check test -d "$app"
 done
 for cmd in pdflatex xelatex lualatex latexmk biber tlmgr; do
@@ -50,6 +50,7 @@ if ! (cd "$tmp" && lualatex -halt-on-error -interaction=nonstopmode noto.tex && 
     echo "FAIL: Noto font LuaLaTeX smoke test" >&2
     failed=1
 fi
+echo "LCEDA Pro (China edition): manually verify the installed ARM64 client launches and signs in; not covered by automated checks."
 # Report security settings without changing them.
 fdesetup status || true
 /usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate || true

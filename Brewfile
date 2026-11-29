@@ -61,6 +61,7 @@ cask "font-ubuntu"
 
 # Desktop applications
 cask "aldente"
+cask "balenaetcher"
 cask "blip"
 cask "cc-switch"
 cask "discord"
@@ -74,6 +75,7 @@ cask "tailscale-app"
 cask "termius"
 cask "visual-studio-code"
 cask "whatsapp"
+cask "zoom"
 
 # Mac App Store (sign in manually)
 mas "Adblock Plus", id: 1432731683

@@ -18,7 +18,8 @@ bash install.sh
 
 合并后将分支改为 main。可检出已审阅的完整 commit 固定脚本版本；安装器使用本地检出文件，不会切换分支或自动拉取另一个版本。软件版本本身不锁定。重复运行时直接在仓库目录执行。
 
-- Homebrew / App Store：Brewfile；App Store 需手动登录。
+- Homebrew / App Store：Brewfile（含 balenaEtcher、Zoom）；App Store 需手动登录。
+- 嘉立创 EDA 国内专业版：引导至官网下载 Apple Silicon 客户端，手动安装并确认，激活由用户完成。不使用已停用的国际版 EasyEDA Cask。
 - npm：Codex CLI、Pi Coding Agent；不自动认证。
 - ArtCraft Launcher：官方 GitHub 最新正式 DMG，优先 ARM64，支持 Universal 回退，验证 SHA256、签名和架构。
 - 科研：MacTeX No GUI、Noto 多语言字体、Zotero、LaTeX Workshop。

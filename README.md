@@ -18,7 +18,8 @@ bash install.sh
 
 After merging, use the main branch instead. For a reproducible script revision, checkout a reviewed commit before running. The installer uses the local checkout, never pulls or clones a different bootstrap revision. Software versions are not pinned. Re-run from the checkout; update it manually if desired.
 
-- Homebrew: Brewfile; App Store login is manual.
+- Homebrew: Brewfile (including balenaEtcher and Zoom); App Store login is manual.
+- LCEDA Pro (China edition): the installer guides you to the official Apple Silicon download and asks you to confirm manual installation; activation is manual. The disabled international EasyEDA Cask is not used.
 - npm: Codex and Pi Coding Agent; authentication is manual.
 - ArtCraft Launcher: latest stable official GitHub DMG, ARM64 preferred, universal fallback, digest/signature/architecture checks.
 - MacTeX No GUI, Noto fonts, Zotero and VS Code LaTeX Workshop.

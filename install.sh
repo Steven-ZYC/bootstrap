@@ -352,6 +352,9 @@ if ! bash "$BOOTSTRAP_DIR/latex-setup.sh"; then BUNDLE_FAILED=yes; fi
 green_echo "INSTALLING ARTCRAFT LAUNCHER"
 if ! bash "$BOOTSTRAP_DIR/artcraft-setup.sh"; then BUNDLE_FAILED=yes; fi
 
+green_echo "SETTING UP LCEDA PRO (CHINA EDITION)"
+if ! bash "$BOOTSTRAP_DIR/lceda-setup.sh"; then BUNDLE_FAILED=yes; fi
+
 green_echo "INSTALLING GITHUB REPOSITORIES"
 while read -r repo; do
     # Skip blank lines and comments
