@@ -4,13 +4,23 @@
 # the repo into a proper location
 
 # Settings
-GITHUB_USERNAME="vanderoost"
+GITHUB_USERNAME="Steven-ZYC"
 BOOTSTRAP_REPO_NAME="bootstrap"
 
-GIT_NAME="Richard van der Oost"
-GIT_EMAIL="richard@vanderoost.com"
+# Leave empty to reuse your existing global git config, or get asked for them
+GIT_NAME=""
+GIT_EMAIL=""
 
-USE_SSH=1
+# Turns on Remote Login (sshd), only when you need to ssh into this Mac.
+# When on, password logins are switched off, so add your public key to
+# ~/.ssh/authorized_keys before you rely on it
+USE_SSH=0
+SSHD_DROPIN="/etc/ssh/sshd_config.d/050-bootstrap.conf"
+
+# Temporary NOPASSWD sudo rule for the length of the run. Everything the run
+# executes (Homebrew, casks, other repos) can become root while it exists.
+# Set to 0 to keep the password-once-plus-keepalive behaviour only
+PASSWORDLESS_SUDO=1
 SSH_DIR="$HOME/.ssh"
 SSH_KEY_FILE="$SSH_DIR/id_ed25519"
 ALLOWED_SIGNERS_FILE="$SSH_DIR/allowed_signers"
@@ -80,6 +90,10 @@ install_passwordless_sudo() {
     rm -f "$tmp"
 }
 
+has_key_scopes() {
+    gh auth status --hostname github.com 2>&1 | grep -q "'admin:public_key'"
+}
+
 release_privileges() {
     if [ -n "$SUDOERS_INSTALLED" ]; then
         SUDOERS_INSTALLED=""
@@ -88,22 +102,33 @@ release_privileges() {
     fi
     [ -n "$SUDO_KEEPALIVE_PID" ] && kill "$SUDO_KEEPALIVE_PID" 2> /dev/null
     [ -n "$CAFFEINATE_PID" ] && kill "$CAFFEINATE_PID" 2> /dev/null
+
+    # Dropping scopes needs a browser prompt, so an exit trap only warns.
+    # The next run drops them in the "CHECKING GITHUB TOKEN SCOPES" step
+    if command -v gh &> /dev/null && has_key_scopes; then
+        echo "WARNING: the GitHub token still has key-management scopes, run:" >&2
+        echo "gh auth refresh --hostname github.com --remove-scopes $GH_KEY_SCOPES" >&2
+    fi
     return 0
 }
 trap release_privileges EXIT
 trap 'exit 1' INT TERM
 
 if [ -f "$SUDOERS_FILE" ]; then
-    echo "Replacing the rule an interrupted run left behind"
-fi
-install_passwordless_sudo
-
-sudo -k
-if ! sudo -n true 2> /dev/null; then
-    echo "WARNING: /etc/sudoers.d is not read, expect password prompts" >&2
+    echo "Removing the rule an interrupted run left behind"
     sudo rm -f "$SUDOERS_FILE"
-    SUDOERS_INSTALLED=""
-    sudo -v
+fi
+
+if [ "$PASSWORDLESS_SUDO" = "1" ]; then
+    install_passwordless_sudo
+
+    sudo -k
+    if ! sudo -n true 2> /dev/null; then
+        echo "WARNING: /etc/sudoers.d is not read, expect password prompts" >&2
+        sudo rm -f "$SUDOERS_FILE"
+        SUDOERS_INSTALLED=""
+        sudo -v
+    fi
 fi
 
 # Stay awake the whole run
@@ -130,6 +155,14 @@ sudo scutil --set LocalHostName "$(echo "$HOSTNAME" \
     | sed -e 's/[^A-Za-z0-9-]/-/g' -e 's/--*/-/g' -e 's/^-//' -e 's/-$//')"
 
 if [ "$USE_SSH" = "1" ]; then
+    # Key-only logins, written before sshd is switched on
+    sudo mkdir -p "$(dirname "$SSHD_DROPIN")"
+    printf '%s\n' "PasswordAuthentication no" "KbdInteractiveAuthentication no" \
+        "PermitRootLogin no" | sudo tee "$SSHD_DROPIN" > /dev/null
+    if ! sudo sshd -t; then
+        sudo rm -f "$SSHD_DROPIN"
+        abort "sshd rejected the hardening drop-in, not enabling Remote Login"
+    fi
     sudo launchctl enable system/com.openssh.sshd
     if ! sudo launchctl print system/com.openssh.sshd &> /dev/null; then
         sudo launchctl bootstrap system /System/Library/LaunchDaemons/ssh.plist
@@ -163,7 +196,13 @@ mkdir -p "$SSH_DIR"
 green_echo "CHECKING SSH KEY PAIR"
 if [ ! -f "$SSH_KEY_FILE" ]; then
     echo "Creating a new Ed25519 SSH key pair"
-    ssh-keygen -t ed25519 -f "$SSH_KEY_FILE" -q -N "" -C "$USER@$HOSTNAME"
+    echo "Choose a passphrase, it is kept in the macOS Keychain after this"
+    ssh-keygen -t ed25519 -f "$SSH_KEY_FILE" -C "$USER@$HOSTNAME" < /dev/tty
+    ssh-add --apple-use-keychain "$SSH_KEY_FILE" < /dev/tty
+    if ! grep -qs 'UseKeychain' "$SSH_DIR/config"; then
+        printf '\nHost github.com\n    AddKeysToAgent yes\n    UseKeychain yes\n    IdentityFile %s\n' \
+            "$SSH_KEY_FILE" >> "$SSH_DIR/config"
+    fi
 else
     echo "All good"
 fi
@@ -195,28 +234,44 @@ else
     echo "Registering this machine's public key with GitHub"
 
     # Only needed when we were already logged in with the default scopes
-    if ! gh auth status --hostname github.com 2>&1 | grep -q "'admin:public_key'"
-    then
+    if ! has_key_scopes; then
         gh auth refresh --hostname github.com --scopes "$GH_KEY_SCOPES"
     fi
 
     add_github_key authentication
     add_github_key signing
 
-    # Key management is a privilege escalation, keep it off the daily token
-    echo "Dropping the key-management scopes again"
-    gh auth refresh --hostname github.com --remove-scopes "$GH_KEY_SCOPES"
-
     ssh -o BatchMode=yes -o IdentitiesOnly=yes -i "$SSH_KEY_FILE" \
         -T git@github.com 2>&1 | grep -q 'success' \
         || abort "SSH access to github.com is still not working."
 fi
 
-green_echo "CONFIGURING GIT SIGNING"
-if ! git config --global --get user.email > /dev/null; then
-    git config --global user.name "$GIT_NAME"
-    git config --global user.email "$GIT_EMAIL"
+green_echo "CHECKING GITHUB TOKEN SCOPES"
+# Key management is a privilege escalation, keep it off the daily token. This
+# runs on every run so a run that died halfway can't leave the scopes behind
+if has_key_scopes; then
+    echo "Dropping the key-management scopes"
+    gh auth refresh --hostname github.com --remove-scopes "$GH_KEY_SCOPES"
+else
+    echo "All good"
 fi
+
+green_echo "CONFIGURING GIT SIGNING"
+if [ -z "$GIT_NAME" ]; then
+    GIT_NAME="$(git config --global --get user.name || true)"
+fi
+if [ -z "$GIT_EMAIL" ]; then
+    GIT_EMAIL="$(git config --global --get user.email || true)"
+fi
+if [ -z "$GIT_NAME" ]; then
+    read -r -p "Git name (for commits): " GIT_NAME < /dev/tty
+fi
+if [ -z "$GIT_EMAIL" ]; then
+    read -r -p "Git email (use your GitHub noreply address if you like): " \
+        GIT_EMAIL < /dev/tty
+fi
+git config --global user.name "$GIT_NAME"
+git config --global user.email "$GIT_EMAIL"
 git config --global gpg.format ssh
 git config --global user.signingkey "$SSH_KEY_FILE.pub"
 git config --global commit.gpgsign true
@@ -234,7 +289,7 @@ if [ -d "$BOOTSTRAP_DIR" ]
 then
 	echo "Refreshing the Bootstrap repository"
 	cd "$BOOTSTRAP_DIR"
-	git pull
+	git pull --ff-only
 	cd "$HOME"
 else
 	echo "Cloning the entire Bootstrap repository"
@@ -301,17 +356,19 @@ green_echo "KEEPING FIGMAAGENT OUT OF THE LOGIN ITEMS"
 
 green_echo "INSTALLING GITHUB REPOSITORIES"
 while read -r repo; do
+    # Skip blank lines and comments
+    case "$repo" in ""|"#"*) continue ;; esac
     if [ -d "$GIT_DIR/$repo" ]
     then
         echo "Refreshing the $repo repository"
         cd "$GIT_DIR/$repo"
-        git pull
+        git pull --ff-only
         cd "$HOME"
     else
         echo "Cloning the entire $repo repository"
         cd "$GIT_DIR"
         git clone "git@github.com:$GITHUB_USERNAME/$repo"
-        cd $HOME
+        cd "$HOME"
     fi
 done < "$BOOTSTRAP_DIR/github-repos.txt"
 
@@ -347,9 +404,15 @@ if ! "$BOOTSTRAP_DIR/mail-setup.sh"; then
 fi
 
 green_echo "DOWNLOADING AND INSTALLING DOTFILE CONFIGS"
-cd "$GIT_DIR/home"
-./install.sh
-cd "$HOME"
+# Runs whatever install.sh your "home" repo contains, so only list a repo
+# you control and trust
+if [ -x "$GIT_DIR/home/install.sh" ]; then
+    cd "$GIT_DIR/home"
+    ./install.sh
+    cd "$HOME"
+else
+    echo "No $GIT_DIR/home/install.sh, skipping the dotfiles"
+fi
 
 green_echo "STARTING SKHD"
 SKHD_PLIST="$HOME/Library/LaunchAgents/com.koekeishiya.skhd.plist"

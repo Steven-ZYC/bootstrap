@@ -47,6 +47,24 @@ brew "yt-dlp"
 brew "zoxide"
 brew "zsh-syntax-highlighting"
 
+# Suggested additions: shell scripting and secret hygiene
+brew "bat"
+brew "btop"
+brew "eza"
+brew "git-delta"
+brew "gitleaks"
+brew "shellcheck"
+brew "shfmt"
+
+# Suggested casks, uncomment what you want. Check names with `brew search`
+# cask "lulu"                # free outbound firewall, asks before apps phone home
+# cask "raycast"             # launcher, clipboard history, window management
+# cask "stats"               # menu bar CPU, memory, network and battery
+# cask "iina"                # media player
+# cask "tailscale-app"       # VPN mesh for reaching your NAS or router remotely
+# cask "visual-studio-code"  # editor
+# cask "wireshark-app"       # packet capture, handy for router and network work
+
 cask "aldente"
 cask "blackhole-2ch"
 cask "blender"
