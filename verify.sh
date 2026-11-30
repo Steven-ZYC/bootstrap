@@ -3,6 +3,9 @@ set -eu
 dir="$(cd "$(dirname "$0")" && pwd)"
 export PATH="/Library/TeX/texbin:/opt/homebrew/bin:$PATH"
 failed=0
+warn_check() {
+    if "$@"; then echo "PASS: $*"; else echo "WARN (optional): $*" >&2; fi
+}
 check() {
     if "$@"; then echo "PASS: $*"; else echo "FAIL: $*" >&2; failed=1; fi
 }
@@ -11,9 +14,10 @@ check gtimeout 30 codex --version
 check gtimeout 30 pi --version
 check nmap --version
 check nvim --version
-for app in "/Applications/balenaEtcher.app" "/Applications/Zotero.app" "/Applications/Termius.app" "/Applications/Royal TSX.app" "/Applications/ArtCraft Launcher.app"; do
+for app in "/Applications/balenaEtcher.app" "/Applications/Zotero.app" "/Applications/Termius.app" "/Applications/Royal TSX.app"; do
     check test -d "$app"
 done
+warn_check test -d "/Applications/ArtCraft Launcher.app"
 for cmd in pdflatex xelatex lualatex latexmk biber tlmgr; do
     check "$cmd" --version
 done

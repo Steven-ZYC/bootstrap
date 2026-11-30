@@ -29,6 +29,6 @@ bash install.sh
 
 ## 安全与旧设备
 
-默认不开启免密码 sudo；会请求管理员授权并维持短期凭证。默认不主动开启或关闭已有远程登录；USE_SSH=1 时配置密钥认证。SSH 密钥请设置非空口令。GitHub 密钥管理权限用完撤销；异常退出时按提示处理。默认开启 Git 提交签名，已有 GitHub 登录会被复用，请确认账号。FileVault 和系统防火墙只检测、不改动。不绕过 Gatekeeper。个人仓库由 github-repos.txt 管理，home 安装器仅在 RUN_HOME_INSTALL=1 时运行。
+默认不开启免密码 sudo：脚本开始时输入一次密码，运行期间自动保持（只有 macOS 丢失授权时才会再次询问）。默认不主动开启或关闭已有远程登录；USE_SSH=1 时配置密钥认证。SSH 密钥请设置非空口令。GitHub 密钥管理权限用完撤销；异常退出时按提示处理。默认开启 Git 提交签名，已有 GitHub 登录会被复用，请确认账号。FileVault 和系统防火墙只检测、不改动。不绕过 Gatekeeper。个人仓库由 github-repos.txt 管理，home 安装器仅在 RUN_HOME_INSTALL=1 时运行。
 
-Dock 与已有 Firefox user.js 修改前备份；旧版安装过的应用和偏好不会自动卸载或复原，旧 Firefox 软链接需要手动迁移。真实 Mac 上仍需验收应用启动、字体、Agent 登录等。
+Dock 与已有 Firefox user.js 修改前备份；旧版安装过的应用和偏好不会自动卸载或复原，旧 Firefox 软链接需要手动迁移。可选步骤（Dock、Firefox、npm、LaTeX、ArtCraft、嘉立创 EDA）失败时只会在最后提示，不会中断安装；嘉立创 EDA 只询问一次，之后会记住（设置 SKIP_LCEDA=1 可跳过）。真实 Mac 上仍需验收应用启动、字体、Agent 登录等。

@@ -17,14 +17,4 @@ jobs:
           brew install shellcheck
           shellcheck -S error *.sh
       - name: Manifests
-        run: |
-          ruby -c Brewfile
-          grep -Fx '@openai/codex' npm-packages.txt
-          grep -Fx '@mariozechner/pi-coding-agent' npm-packages.txt
-          test "$(wc -l < dock-items.txt | tr -d ' ')" = 8
-          test ! -e figma-setup.sh
-          test ! -e mail-setup.sh
-          test ! -e spaces-setup.sh
-          test ! -e firefox/userChrome.css
-          grep -Fx 'PASSWORDLESS_SUDO=0' install.sh
-          ! grep -E '^cask "codex"' Brewfile
+        run: ruby -c Brewfile

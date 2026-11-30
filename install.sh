@@ -4,7 +4,6 @@
 
 # Settings
 GITHUB_USERNAME="Steven-ZYC"
-BOOTSTRAP_REPO_NAME="bootstrap"
 
 # Leave empty to reuse your existing global git config, or get asked for them
 GIT_NAME=""
@@ -51,6 +50,22 @@ green_echo()(echo; echo -e "==> ${GREEN}$1${NC}")
 abort() {
   printf "%s\n" "$@" >&2
   exit 1
+}
+
+# The password is asked once at the start and kept alive in the background.
+# If the sudo ticket is ever lost, this asks again instead of failing a step
+ensure_sudo() {
+    sudo -n true 2> /dev/null || sudo -v
+}
+
+# Nice-to-have steps: a failure is reported at the end, but never stops the run
+OPTIONAL_FAILED=""
+optional_stage() {
+    local name="$1"
+    shift
+    if ! "$@"; then
+        OPTIONAL_FAILED="$OPTIONAL_FAILED $name"
+    fi
 }
 
 add_github_key() {
@@ -307,14 +322,16 @@ mkdir -p "$GIT_DIR"
 
 green_echo "INSTALLING ALL HOMEBREW PACKAGES"
 # mas can no longer sign in by itself, the App Store app has to do it
-if brew bundle check --verbose --file "$BOOTSTRAP_DIR/Brewfile" 2> /dev/null \
-    | grep -q '→ App '; then
+# (captured first: with pipefail a missing app makes the pipeline "fail")
+BUNDLE_STATUS="$(brew bundle check --verbose --file "$BOOTSTRAP_DIR/Brewfile" 2> /dev/null || true)"
+if grep -q '→ App ' <<< "$BUNDLE_STATUS"; then
     echo "Sign in to App Store if any listed App Store apps are missing."
     open -a "App Store"
     read -r -p "Press enter to continue... " _ < /dev/tty
 fi
 
 BUNDLE_FAILED=""
+ensure_sudo
 if ! brew bundle --no-upgrade --file "$BOOTSTRAP_DIR/Brewfile"; then
     BUNDLE_FAILED="yes"
 fi
@@ -324,6 +341,7 @@ green_echo "SETTING UP XCODE"
 XCODE_DEVELOPER_DIR="/Applications/Xcode.app/Contents/Developer"
 
 # A failed Brewfile entry shouldn't stop the rest of the bootstrap
+ensure_sudo
 if [ -d "$XCODE_DEVELOPER_DIR" ]; then
     sudo xcode-select --switch "$XCODE_DEVELOPER_DIR"
     sudo xcodebuild -license accept
@@ -333,27 +351,25 @@ else
 fi
 
 green_echo "SET PREFERENCES"
-if ! bash "$BOOTSTRAP_DIR/preferences.sh"; then BUNDLE_FAILED=yes; fi
+optional_stage preferences bash "$BOOTSTRAP_DIR/preferences.sh"
 
 green_echo "SETUP THE DOCK"
-cd "$BOOTSTRAP_DIR"
-if ! bash ./dock-setup.sh; then BUNDLE_FAILED=yes; fi
-cd "$HOME"
+optional_stage dock bash "$BOOTSTRAP_DIR/dock-setup.sh"
 
 green_echo "SETTING FIREFOX PREFERENCES"
-if ! bash "$BOOTSTRAP_DIR/firefox-setup.sh"; then BUNDLE_FAILED=yes; fi
+optional_stage firefox bash "$BOOTSTRAP_DIR/firefox-setup.sh"
 
 green_echo "INSTALLING NPM AGENTS"
-if ! bash "$BOOTSTRAP_DIR/npm-setup.sh"; then BUNDLE_FAILED=yes; fi
+optional_stage npm bash "$BOOTSTRAP_DIR/npm-setup.sh"
 
 green_echo "INSTALLING LATEX ENVIRONMENT"
-if ! bash "$BOOTSTRAP_DIR/latex-setup.sh"; then BUNDLE_FAILED=yes; fi
+optional_stage latex bash "$BOOTSTRAP_DIR/latex-setup.sh"
 
 green_echo "INSTALLING ARTCRAFT LAUNCHER"
-if ! bash "$BOOTSTRAP_DIR/artcraft-setup.sh"; then BUNDLE_FAILED=yes; fi
+optional_stage artcraft bash "$BOOTSTRAP_DIR/artcraft-setup.sh"
 
 green_echo "SETTING UP LCEDA PRO (CHINA EDITION)"
-if ! bash "$BOOTSTRAP_DIR/lceda-setup.sh"; then BUNDLE_FAILED=yes; fi
+optional_stage lceda bash "$BOOTSTRAP_DIR/lceda-setup.sh"
 
 green_echo "INSTALLING GITHUB REPOSITORIES"
 while read -r repo; do
@@ -382,8 +398,12 @@ green_echo "VERIFYING INSTALLATION"
 if ! bash "$BOOTSTRAP_DIR/verify.sh"; then BUNDLE_FAILED=yes; fi
 
 green_echo "INSTALLATION SUMMARY"
+if [ -n "$OPTIONAL_FAILED" ]; then
+    echo "NOTE: these optional steps need attention:$OPTIONAL_FAILED" >&2
+    echo "Fix what the output above says and re-run install.sh, it is safe to repeat." >&2
+fi
 if [ -n "$BUNDLE_FAILED" ]; then
-    echo "WARNING: one or more stages failed; review output and re-run." >&2
+    echo "WARNING: Homebrew packages or the final checks failed; review the output and re-run." >&2
     exit 1
 fi
 echo "Done. Open a new terminal for PATH changes."
