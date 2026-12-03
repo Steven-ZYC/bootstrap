@@ -1,2 +1,1 @@
-@openai/codex
 @mariozechner/pi-coding-agent

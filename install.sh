@@ -19,6 +19,12 @@ SSHD_DROPIN="/etc/ssh/sshd_config.d/050-bootstrap.conf"
 # executes (Homebrew, casks, other repos) can become root while it exists.
 # Set to 0 to keep the password-once-plus-keepalive behaviour only
 PASSWORDLESS_SUDO=0
+
+# Where Codex comes from: brew (default), installer, npm or skip
+export CODEX_METHOD="${CODEX_METHOD:-brew}"
+
+# Optional chat apps: leave empty to be asked, or all, none, wechat,discord
+export SOCIAL_APPS="${SOCIAL_APPS:-}"
 SSH_DIR="$HOME/.ssh"
 SSH_KEY_FILE="$SSH_DIR/id_ed25519"
 ALLOWED_SIGNERS_FILE="$SSH_DIR/allowed_signers"
@@ -359,6 +365,9 @@ optional_stage dock bash "$BOOTSTRAP_DIR/dock-setup.sh"
 green_echo "SETTING FIREFOX PREFERENCES"
 optional_stage firefox bash "$BOOTSTRAP_DIR/firefox-setup.sh"
 
+green_echo "INSTALLING CODEX"
+optional_stage codex bash "$BOOTSTRAP_DIR/codex-setup.sh"
+
 green_echo "INSTALLING NPM AGENTS"
 optional_stage npm bash "$BOOTSTRAP_DIR/npm-setup.sh"
 
@@ -370,6 +379,9 @@ optional_stage artcraft bash "$BOOTSTRAP_DIR/artcraft-setup.sh"
 
 green_echo "SETTING UP LCEDA PRO (CHINA EDITION)"
 optional_stage lceda bash "$BOOTSTRAP_DIR/lceda-setup.sh"
+
+green_echo "OPTIONAL SOCIAL APPS"
+optional_stage social bash "$BOOTSTRAP_DIR/social-setup.sh"
 
 green_echo "INSTALLING GITHUB REPOSITORIES"
 while read -r repo; do

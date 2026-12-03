@@ -1,0 +1,12 @@
+# Optional social and chat apps offered by social-setup.sh
+# Format: cask token|name shown in the menu
+# Each one is a Homebrew cask that downloads from the vendor's own servers.
+# Add or remove lines freely, check a name first with: brew search --cask <name>
+wechat|WeChat 微信
+whatsapp|WhatsApp
+discord|Discord
+telegram|Telegram
+signal|Signal
+slack|Slack
+qq|QQ
+feishu|Feishu 飞书

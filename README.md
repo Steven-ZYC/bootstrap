@@ -20,7 +20,10 @@ After merging, use the main branch instead. For a reproducible script revision, 
 
 - Homebrew: Brewfile (including balenaEtcher and Zoom); App Store login is manual.
 - LCEDA Pro (China edition): the installer guides you to the official Apple Silicon download and asks you to confirm manual installation; activation is manual. The disabled international EasyEDA Cask is not used.
-- npm: Codex and Pi Coding Agent; authentication is manual.
+- Codex CLI: installed from OpenAI's official Homebrew cask by default. Set `CODEX_METHOD=installer` for OpenAI's standalone installer (installs under your home directory and may add `~/.local/bin` to your shell profile) or `CODEX_METHOD=npm`. An existing Codex is left alone. Sign-in is manual.
+- npm: Pi Coding Agent; authentication is manual.
+- Ice (menu bar manager) is in the Brewfile; macOS asks for its permissions on first launch.
+- Social apps are optional: the installer asks which of WeChat, WhatsApp, Discord, Telegram, Signal, Slack, QQ and Feishu you want, or set `SOCIAL_APPS=all`, `none` or `wechat,discord`. They are Homebrew casks that download from each vendor's own servers; edit `social-apps.txt` to change the list, or run `bash social-setup.sh` any time.
 - ArtCraft Launcher: latest stable official GitHub DMG, ARM64 preferred, universal fallback, digest/signature/architecture checks.
 - MacTeX No GUI, Noto fonts, Zotero and VS Code LaTeX Workshop.
 - macOS: tap-to-click only (plus requested hostname and optional SSH setup); only Dock pinned apps are changed. Firefox: vertical tabs and AI opt-out only.

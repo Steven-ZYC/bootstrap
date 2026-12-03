@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -eu
 dir="$(cd "$(dirname "$0")" && pwd)"
-export PATH="/Library/TeX/texbin:/opt/homebrew/bin:$PATH"
+export PATH="/Library/TeX/texbin:/opt/homebrew/bin:$HOME/.local/bin:$PATH"
 failed=0
 warn_check() {
     if "$@"; then echo "PASS: $*"; else echo "WARN (optional): $*" >&2; fi

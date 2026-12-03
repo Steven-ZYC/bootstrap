@@ -59,27 +59,26 @@ cask "font-noto-sans-tc"
 cask "font-noto-sans-jp"
 cask "font-ubuntu"
 
-# Desktop applications
+# Desktop applications (chat apps like WeChat, WhatsApp and Discord are optional,
+# see social-apps.txt and social-setup.sh)
 cask "aldente"
 cask "balenaetcher"
 cask "blip"
 cask "cc-switch"
-cask "discord"
 cask "docker-desktop"
 cask "firefox"
 cask "google-chrome"
+cask "jordanbaird-ice"
 cask "qlmarkdown"
 cask "rectangle"
 cask "royal-tsx"
 cask "tailscale-app"
 cask "termius"
 cask "visual-studio-code"
-cask "whatsapp"
 cask "zoom"
 
 # Mac App Store (sign in manually)
 mas "Adblock Plus", id: 1432731683
 mas "MindNode", id: 1289197285
-mas "Telegram", id: 747648890
 mas "The Unarchiver", id: 425424353
 mas "Xcode", id: 497799835
