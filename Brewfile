@@ -63,6 +63,7 @@ cask "font-ubuntu"
 # see social-apps.txt and social-setup.sh)
 cask "aldente"
 cask "balenaetcher"
+cask "bambu-studio"
 cask "blip"
 cask "cc-switch"
 cask "docker-desktop"

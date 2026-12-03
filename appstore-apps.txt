@@ -1,0 +1,6 @@
+# Extra Mac App Store apps you already own, installed by appstore-setup.sh
+# Format: App Store id|name
+# These are kept out of the Brewfile because mas cannot install every app (iPhone
+# and iPad apps in particular), and one failure there would fail the whole bundle.
+# Find an id with: mas search <name>
+932747118|Shadowrocket

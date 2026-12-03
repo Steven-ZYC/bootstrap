@@ -23,6 +23,7 @@ After merging, use the main branch instead. For a reproducible script revision, 
 - Codex CLI: installed from OpenAI's official Homebrew cask by default. Set `CODEX_METHOD=installer` for OpenAI's standalone installer (installs under your home directory and may add `~/.local/bin` to your shell profile) or `CODEX_METHOD=npm`. An existing Codex is left alone. Sign-in is manual.
 - npm: Pi Coding Agent; authentication is manual.
 - Ice (menu bar manager) is in the Brewfile; macOS asks for its permissions on first launch.
+- Bambu Studio and Blip are in the Brewfile. Shadowrocket comes from the Mac App Store through `appstore-setup.sh` (list in `appstore-apps.txt`); it needs the App Store signed in with the Apple ID that bought it, and if `mas` can't fetch it the script tells you to install it by hand from your Purchased list.
 - Social apps are optional: the installer asks which of WeChat, WhatsApp, Discord, Telegram, Signal, Slack, QQ and Feishu you want, or set `SOCIAL_APPS=all`, `none` or `wechat,discord`. They are Homebrew casks that download from each vendor's own servers; edit `social-apps.txt` to change the list, or run `bash social-setup.sh` any time.
 - ArtCraft Launcher: latest stable official GitHub DMG, ARM64 preferred, universal fallback, digest/signature/architecture checks.
 - MacTeX No GUI, Noto fonts, Zotero and VS Code LaTeX Workshop.

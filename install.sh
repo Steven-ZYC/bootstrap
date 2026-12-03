@@ -383,6 +383,9 @@ optional_stage lceda bash "$BOOTSTRAP_DIR/lceda-setup.sh"
 green_echo "OPTIONAL SOCIAL APPS"
 optional_stage social bash "$BOOTSTRAP_DIR/social-setup.sh"
 
+green_echo "EXTRA APP STORE APPS"
+optional_stage appstore bash "$BOOTSTRAP_DIR/appstore-setup.sh"
+
 green_echo "INSTALLING GITHUB REPOSITORIES"
 while read -r repo; do
     # Skip blank lines and comments

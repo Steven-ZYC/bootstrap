@@ -23,6 +23,7 @@ bash install.sh
 - Codex CLI：默认通过 OpenAI 官方 Homebrew cask 安装。设置 `CODEX_METHOD=installer` 可改用 OpenAI 官方独立安装脚本（安装在用户主目录，可能会把 `~/.local/bin` 加入 shell 配置），或设置 `CODEX_METHOD=npm`。已安装 Codex 时不会重复安装；登录需手动完成。
 - npm：Pi Coding Agent；不自动认证。
 - Ice（菜单栏管理工具）已加入 Brewfile，首次启动时 macOS 会请求相应权限。
+- Brewfile 已包含 Bambu Studio 和 Blip。Shadowrocket 通过 `appstore-setup.sh` 从 Mac App Store 安装（列表见 `appstore-apps.txt`）；需要先在 App Store 登录购买它的 Apple ID。如果 `mas` 无法下载，脚本会提示你到“已购项目”里手动安装。
 - 社交软件为可选项：安装时会询问是否安装微信、WhatsApp、Discord、Telegram、Signal、Slack、QQ、飞书；也可设置 `SOCIAL_APPS=all`、`none` 或 `wechat,discord`。它们都是 Homebrew cask，直接从各厂商自己的服务器下载；可编辑 `social-apps.txt` 调整列表，也可随时运行 `bash social-setup.sh`。
 - ArtCraft Launcher：官方 GitHub 最新正式 DMG，优先 ARM64，支持 Universal 回退，验证 SHA256、签名和架构。
 - 科研：MacTeX No GUI、Noto 多语言字体、Zotero、LaTeX Workshop。
