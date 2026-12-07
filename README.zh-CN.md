@@ -6,34 +6,15 @@
 
 ## 安装
 
-全新的 Apple Silicon Mac 可将下面整段复制到终端。脚本先检查 Apple Command Line Tools，缺失时启动苹果官方图形安装界面，并等待你确认安装完成，再克隆最新 `main` 分支。取消后可重新运行。下载完成后只显示当前 commit，不直接执行安装器。
+全新的 Apple Silicon Mac，请先审阅 [bootstrap.sh](bootstrap.sh)，然后将下面整段复制到终端。独立启动脚本只依赖 macOS 自带工具；当系统更新提供唯一匹配的 CLT 安装包时自动通过终端安装，否则按需使用苹果图形安装界面。仅在需要时修复开发工具路径，然后克隆 `main` 并显示 commit。可能需要输入管理员密码或确认图形安装。
 
 ```bash
-/bin/bash -c '
-set -e
-if [ "$(uname -s)" != Darwin ] || [ "$(uname -m)" != arm64 ]; then
-  printf "%s\n" "Run this in a native Apple Silicon macOS terminal." >&2
-  exit 1
-fi
-if ! xcode-select -p >/dev/null 2>&1 || ! xcrun --find git >/dev/null 2>&1; then
-  xcode-select --install || true
-  until xcode-select -p >/dev/null 2>&1 && xcrun --find git >/dev/null 2>&1; do
-    printf "%s\n" "Complete the Command Line Tools installation, then press Enter (Ctrl-C to cancel)."
-    read -r _ </dev/tty || exit 1
-  done
-fi
-repo="$HOME/git/bootstrap"
-if [ -e "$repo" ] || [ -L "$repo" ]; then
-  printf "%s\n" "Destination already exists: $repo. Review the existing checkout; nothing was changed." >&2
-  exit 1
-fi
-mkdir -p "$HOME/git"
-git clone --branch main https://github.com/Steven-ZYC/bootstrap.git "$repo"
-git -C "$repo" rev-parse HEAD
-'
+bootstrap_start="$(mktemp)" && \
+  /usr/bin/curl -fsSL https://raw.githubusercontent.com/Steven-ZYC/bootstrap/main/bootstrap.sh -o "$bootstrap_start" && \
+  /bin/bash "$bootstrap_start"
 ```
 
-审阅已下载的脚本后，再执行安装：
+审阅已下载的脚本后，再执行主安装器：
 
 ```bash
 cd ~/git/bootstrap && bash install.sh
