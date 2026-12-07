@@ -6,17 +6,40 @@ Apple Silicon macOS development and research workstation setup.
 
 ## Run
 
-Install Apple Command Line Tools with `xcode-select --install` if needed. Complete the GUI installation first.
+On a fresh Apple Silicon Mac, paste the entire block below into Terminal. It checks Apple Command Line Tools before invoking Git, requests Apple's GUI installation if needed, and waits for you to confirm completion. If you cancel, re-run the block later. It clones the current `main` branch and prints the checked-out commit without executing the installer.
 
 ```bash
-mkdir -p ~/git
-git clone --branch hardening https://github.com/Steven-ZYC/bootstrap.git ~/git/bootstrap
-cd ~/git/bootstrap
-# Review files and git rev-parse HEAD before executing.
-bash install.sh
+/bin/bash -c '
+set -e
+if [ "$(uname -s)" != Darwin ] || [ "$(uname -m)" != arm64 ]; then
+  printf "%s\n" "Run this in a native Apple Silicon macOS terminal." >&2
+  exit 1
+fi
+if ! xcode-select -p >/dev/null 2>&1 || ! xcrun --find git >/dev/null 2>&1; then
+  xcode-select --install || true
+  until xcode-select -p >/dev/null 2>&1 && xcrun --find git >/dev/null 2>&1; do
+    printf "%s\n" "Complete the Command Line Tools installation, then press Enter (Ctrl-C to cancel)."
+    read -r _ </dev/tty || exit 1
+  done
+fi
+repo="$HOME/git/bootstrap"
+if [ -e "$repo" ] || [ -L "$repo" ]; then
+  printf "%s\n" "Destination already exists: $repo. Review the existing checkout; nothing was changed." >&2
+  exit 1
+fi
+mkdir -p "$HOME/git"
+git clone --branch main https://github.com/Steven-ZYC/bootstrap.git "$repo"
+git -C "$repo" rev-parse HEAD
+'
 ```
 
-After merging, use the main branch instead. For a reproducible script revision, checkout a reviewed commit before running. The installer uses the local checkout, never pulls or clones a different bootstrap revision. Software versions are not pinned. Re-run from the checkout; update it manually if desired.
+Review the checked-out files before running the installer:
+
+```bash
+cd ~/git/bootstrap && bash install.sh
+```
+
+If the destination already exists, the download block stops without modifying it. Review the existing checkout and its branch (`git -C ~/git/bootstrap status -sb`) before re-running the installer or manually updating it. For a reproducible script revision, checkout a reviewed commit before running. The installer uses the local checkout, never pulls or clones a different bootstrap revision. Software versions are not pinned.
 
 - Homebrew: Brewfile (including balenaEtcher and Zoom); App Store login is manual.
 - LCEDA Pro (China edition): the installer guides you to the official Apple Silicon download and asks you to confirm manual installation; activation is manual. The disabled international EasyEDA Cask is not used.
