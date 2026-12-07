@@ -6,34 +6,15 @@ Apple Silicon macOS development and research workstation setup.
 
 ## Run
 
-On a fresh Apple Silicon Mac, paste the entire block below into Terminal. It checks Apple Command Line Tools before invoking Git, requests Apple's GUI installation if needed, and waits for you to confirm completion. If you cancel, re-run the block later. It clones the current `main` branch and prints the checked-out commit without executing the installer.
+On a fresh Apple Silicon Mac, first review [bootstrap.sh](bootstrap.sh), then paste the block below into Terminal. The standalone entry point uses only built-in macOS tools, installs Command Line Tools through Software Update when a single matching package is offered, falls back to Apple's graphical installer if necessary, and repairs the developer path only if needed. It then clones `main` and prints the commit. An administrator password or GUI confirmation may be required.
 
 ```bash
-/bin/bash -c '
-set -e
-if [ "$(uname -s)" != Darwin ] || [ "$(uname -m)" != arm64 ]; then
-  printf "%s\n" "Run this in a native Apple Silicon macOS terminal." >&2
-  exit 1
-fi
-if ! xcode-select -p >/dev/null 2>&1 || ! xcrun --find git >/dev/null 2>&1; then
-  xcode-select --install || true
-  until xcode-select -p >/dev/null 2>&1 && xcrun --find git >/dev/null 2>&1; do
-    printf "%s\n" "Complete the Command Line Tools installation, then press Enter (Ctrl-C to cancel)."
-    read -r _ </dev/tty || exit 1
-  done
-fi
-repo="$HOME/git/bootstrap"
-if [ -e "$repo" ] || [ -L "$repo" ]; then
-  printf "%s\n" "Destination already exists: $repo. Review the existing checkout; nothing was changed." >&2
-  exit 1
-fi
-mkdir -p "$HOME/git"
-git clone --branch main https://github.com/Steven-ZYC/bootstrap.git "$repo"
-git -C "$repo" rev-parse HEAD
-'
+bootstrap_start="$(mktemp)" && \
+  /usr/bin/curl -fsSL https://raw.githubusercontent.com/Steven-ZYC/bootstrap/main/bootstrap.sh -o "$bootstrap_start" && \
+  /bin/bash "$bootstrap_start"
 ```
 
-Review the checked-out files before running the installer:
+Review the checked-out files before running the main installer:
 
 ```bash
 cd ~/git/bootstrap && bash install.sh
