@@ -6,17 +6,40 @@
 
 ## 安装
 
-如尚未安装 Apple Command Line Tools，先执行 `xcode-select --install` 并完成图形界面安装。
+全新的 Apple Silicon Mac 可将下面整段复制到终端。脚本先检查 Apple Command Line Tools，缺失时启动苹果官方图形安装界面，并等待你确认安装完成，再克隆最新 `main` 分支。取消后可重新运行。下载完成后只显示当前 commit，不直接执行安装器。
 
 ```bash
-mkdir -p ~/git
-git clone --branch hardening https://github.com/Steven-ZYC/bootstrap.git ~/git/bootstrap
-cd ~/git/bootstrap
-# 审阅脚本，并用 git rev-parse HEAD 确认版本
-bash install.sh
+/bin/bash -c '
+set -e
+if [ "$(uname -s)" != Darwin ] || [ "$(uname -m)" != arm64 ]; then
+  printf "%s\n" "Run this in a native Apple Silicon macOS terminal." >&2
+  exit 1
+fi
+if ! xcode-select -p >/dev/null 2>&1 || ! xcrun --find git >/dev/null 2>&1; then
+  xcode-select --install || true
+  until xcode-select -p >/dev/null 2>&1 && xcrun --find git >/dev/null 2>&1; do
+    printf "%s\n" "Complete the Command Line Tools installation, then press Enter (Ctrl-C to cancel)."
+    read -r _ </dev/tty || exit 1
+  done
+fi
+repo="$HOME/git/bootstrap"
+if [ -e "$repo" ] || [ -L "$repo" ]; then
+  printf "%s\n" "Destination already exists: $repo. Review the existing checkout; nothing was changed." >&2
+  exit 1
+fi
+mkdir -p "$HOME/git"
+git clone --branch main https://github.com/Steven-ZYC/bootstrap.git "$repo"
+git -C "$repo" rev-parse HEAD
+'
 ```
 
-合并后将分支改为 main。可检出已审阅的完整 commit 固定脚本版本；安装器使用本地检出文件，不会切换分支或自动拉取另一个版本。软件版本本身不锁定。重复运行时直接在仓库目录执行。
+审阅已下载的脚本后，再执行安装：
+
+```bash
+cd ~/git/bootstrap && bash install.sh
+```
+
+目标目录已存在时，下载流程会停止，不会修改现有文件。请先通过 `git -C ~/git/bootstrap status -sb` 核对分支和工作区，再重复运行安装器或手动更新。可检出已审阅的完整 commit 固定脚本版本；安装器使用本地检出文件，不会切换分支或自动拉取另一个版本。软件版本本身不锁定。
 
 - Homebrew / App Store：Brewfile（含 balenaEtcher、Zoom）；App Store 需手动登录。
 - 嘉立创 EDA 国内专业版：引导至官网下载 Apple Silicon 客户端，手动安装并确认，激活由用户完成。不使用已停用的国际版 EasyEDA Cask。
