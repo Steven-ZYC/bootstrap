@@ -80,6 +80,5 @@ cask "zoom"
 
 # Mac App Store (sign in manually)
 mas "Adblock Plus", id: 1432731683
-mas "MindNode", id: 1289197285
 mas "The Unarchiver", id: 425424353
 mas "Xcode", id: 497799835
