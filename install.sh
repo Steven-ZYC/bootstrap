@@ -317,8 +317,7 @@ if [ -z "$GIT_NAME" ]; then
     read -r "GIT_NAME?Git name (for commits): " < /dev/tty
 fi
 if [ -z "$GIT_EMAIL" ]; then
-    read -r -p "Git email (use your GitHub noreply address if you like): " \
-        GIT_EMAIL < /dev/tty
+    read -r "GIT_EMAIL?Git email (use your GitHub noreply address if you like): " < /dev/tty
 fi
 git config --global user.name "$GIT_NAME"
 git config --global user.email "$GIT_EMAIL"
