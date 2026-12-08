@@ -8,19 +8,21 @@
 
 全新的 Apple Silicon Mac，请先审阅 [bootstrap.sh](bootstrap.sh)，然后将下面整段复制到终端。独立启动脚本只依赖 macOS 自带工具；当系统更新提供唯一匹配的 CLT 安装包时自动通过终端安装，否则按需使用苹果图形安装界面。仅在需要时修复开发工具路径，然后克隆 `main` 并显示 commit。可能需要输入管理员密码或确认图形安装。
 
-```bash
+```zsh
 bootstrap_start="$(mktemp)" && \
   /usr/bin/curl -fsSL https://raw.githubusercontent.com/Steven-ZYC/bootstrap/main/bootstrap.sh -o "$bootstrap_start" && \
-  /bin/bash "$bootstrap_start"
+  /bin/zsh "$bootstrap_start"
 ```
 
 审阅已下载的脚本后，再执行主安装器：
 
-```bash
-cd ~/git/bootstrap && bash install.sh
+```zsh
+cd ~/git/bootstrap && zsh install.sh
 ```
 
 目标目录已存在时，下载流程会停止，不会修改现有文件。请先通过 `git -C ~/git/bootstrap status -sb` 核对分支和工作区，再重复运行安装器或手动更新。可检出已审阅的完整 commit 固定脚本版本；安装器使用本地检出文件，不会切换分支或自动拉取另一个版本。软件版本本身不锁定。
+
+安装器使用 macOS 自带的 zsh，显示整体阶段、Brewfile 逐项安装结果及原生下载输出。软件进度按已处理条目计算（不是下载字节比例）；失败项会列出，其他条目继续安装。AlDente 不再自动安装，已安装的版本不会被主动卸载。
 
 - Homebrew / App Store：Brewfile（含 balenaEtcher、Zoom）；App Store 需手动登录。
 - 嘉立创 EDA 国内专业版：引导至官网下载 Apple Silicon 客户端，手动安装并确认，激活由用户完成。不使用已停用的国际版 EasyEDA Cask。
@@ -28,12 +30,12 @@ cd ~/git/bootstrap && bash install.sh
 - npm：Pi Coding Agent；不自动认证。
 - Ice（菜单栏管理工具）已加入 Brewfile，首次启动时 macOS 会请求相应权限。
 - Brewfile 已包含 Bambu Studio 和 Blip。Shadowrocket 通过 `appstore-setup.sh` 从 Mac App Store 安装（列表见 `appstore-apps.txt`）；需要先在 App Store 登录购买它的 Apple ID。如果 `mas` 无法下载，脚本会提示你到“已购项目”里手动安装。
-- 社交软件为可选项：安装时会询问是否安装微信、WhatsApp、Discord、Telegram、Signal、Slack、QQ、飞书；也可设置 `SOCIAL_APPS=all`、`none` 或 `wechat,discord`。它们都是 Homebrew cask，直接从各厂商自己的服务器下载；可编辑 `social-apps.txt` 调整列表，也可随时运行 `bash social-setup.sh`。
+- 社交软件为可选项：安装时会询问是否安装微信、WhatsApp、Discord、Telegram、Signal、Slack、QQ、飞书；也可设置 `SOCIAL_APPS=all`、`none` 或 `wechat,discord`。它们都是 Homebrew cask，直接从各厂商自己的服务器下载；可编辑 `social-apps.txt` 调整列表，也可随时运行 `zsh social-setup.sh`。
 - ArtCraft Launcher：官方 GitHub 最新正式 DMG，优先 ARM64，支持 Universal 回退，验证 SHA256、签名和架构。
 - 科研：MacTeX No GUI、Noto 多语言字体、Zotero、LaTeX Workshop。
 - macOS：仅开启触控板轻点（另含主机名和可选 SSH 设置）；Dock 只改固定应用。
 - Firefox：仅垂直标签及关闭 AI；保留其他已有设置。
-- [Neovim 速查](docs/NEOVIM-QUICKSTART.md)；安装后运行 `bash verify.sh`。
+- [Neovim 速查](docs/NEOVIM-QUICKSTART.md)；安装后运行 `zsh verify.sh`。
 
 ## 安全与旧设备
 
