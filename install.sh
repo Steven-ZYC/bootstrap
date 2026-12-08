@@ -1,4 +1,6 @@
-#!/usr/bin/env bash
+#!/bin/zsh
+# Compatibility for callers of the previous Bash entry point.
+if [ -z "${ZSH_VERSION:-}" ]; then exec /bin/zsh "$0" "$@"; fi
 
 # Run from a reviewed local checkout; never mix scripts from different refs.
 
@@ -30,7 +32,7 @@ SSH_KEY_FILE="$SSH_DIR/id_ed25519"
 ALLOWED_SIGNERS_FILE="$SSH_DIR/allowed_signers"
 GH_KEY_SCOPES="admin:public_key,admin:ssh_signing_key"
 GIT_DIR="$HOME/git"
-BOOTSTRAP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+BOOTSTRAP_DIR="$(cd "$(dirname "$0")" && pwd)"
 SUDOERS_FILE="/etc/sudoers.d/bootstrap-nopasswd"
 
 set -eu
@@ -51,7 +53,16 @@ fi
 # Utils
 GREEN='\033[0;32m'
 NC='\033[0m' # No Color
-green_echo()(echo; echo -e "==> ${GREEN}$1${NC}")
+STAGE_INDEX=0
+STAGE_TOTAL=26
+green_echo() {
+    STAGE_INDEX=$((STAGE_INDEX + 1))
+    local filled=$(((STAGE_INDEX - 1) * 20 / STAGE_TOTAL)) bar='' i
+    for ((i=0; i<20; i++)); do
+        if (( i < filled )); then bar+='#'; else bar+='-'; fi
+    done
+    printf "\n[%s] Stage %d/%d | %b%s%b\n" "$bar" "$STAGE_INDEX" "$STAGE_TOTAL" "$GREEN" "$1" "$NC"
+}
 
 abort() {
   printf "%s\n" "$@" >&2
@@ -69,8 +80,12 @@ OPTIONAL_FAILED=""
 optional_stage() {
     local name="$1"
     shift
-    if ! "$@"; then
+    local started=$SECONDS
+    if "$@"; then
+        printf "OK: %s (%ds)\n" "$name" "$((SECONDS - started))"
+    else
         OPTIONAL_FAILED="$OPTIONAL_FAILED $name"
+        printf "FAILED: %s (%ds); continuing\n" "$name" "$((SECONDS - started))" >&2
     fi
 }
 
@@ -86,18 +101,12 @@ add_github_key() {
     fi
 }
 
-# Fail when not using bash
-if [ -z "${BASH_VERSION:-}" ]
-then
-  abort "Bash is required to run this script."
-fi
-
 green_echo "STARTING MAC BOOTSTRAP SCRIPT"
 echo "This script will set up command line tools, ssh, git, install all Homebrew"
 echo "packages from the Brewfile, set up the Mac preferences and App preferences."
 
 CURRENT_HOSTNAME="$(scutil --get ComputerName 2> /dev/null || hostname -s)"
-read -r -p "Enter this Mac's hostname [$CURRENT_HOSTNAME]: " HOSTNAME < /dev/tty
+read -r "HOSTNAME?Enter this Mac's hostname [$CURRENT_HOSTNAME]: " < /dev/tty
 HOSTNAME="${HOSTNAME:-$CURRENT_HOSTNAME}"
 
 # Ask for the password upfront
@@ -124,9 +133,9 @@ install_passwordless_sudo() {
 }
 
 has_key_scopes() {
-    local status
-    status="$(gh auth status --hostname github.com 2>&1 || true)"
-    printf "%s\n" "$status" | grep -E "admin:public_key|admin:ssh_signing_key" >/dev/null
+    local auth_status
+    auth_status="$(gh auth status --hostname github.com 2>&1 || true)"
+    printf "%s\n" "$auth_status" | grep -E "admin:public_key|admin:ssh_signing_key" >/dev/null
 }
 
 release_privileges() {
@@ -212,7 +221,7 @@ if [ ! -x /opt/homebrew/bin/brew ]; then
 else
 	echo "All good"
 fi
-eval "$(/opt/homebrew/bin/brew shellenv)"
+eval "$(/opt/homebrew/bin/brew shellenv zsh)"
 
 green_echo "UPDATE HOMEBREW"
 brew update
@@ -305,7 +314,7 @@ if [ -z "$GIT_EMAIL" ]; then
     GIT_EMAIL="$(git config --global --get user.email || true)"
 fi
 if [ -z "$GIT_NAME" ]; then
-    read -r -p "Git name (for commits): " GIT_NAME < /dev/tty
+    read -r "GIT_NAME?Git name (for commits): " < /dev/tty
 fi
 if [ -z "$GIT_EMAIL" ]; then
     read -r -p "Git email (use your GitHub noreply address if you like): " \
@@ -333,12 +342,12 @@ BUNDLE_STATUS="$(brew bundle check --verbose --file "$BOOTSTRAP_DIR/Brewfile" 2>
 if grep -q '→ App ' <<< "$BUNDLE_STATUS"; then
     echo "Sign in to App Store if any listed App Store apps are missing."
     open -a "App Store"
-    read -r -p "Press enter to continue... " _ < /dev/tty
+    read -r "confirmation?Press enter to continue... " < /dev/tty
 fi
 
 BUNDLE_FAILED=""
 ensure_sudo
-if ! brew bundle --no-upgrade --file "$BOOTSTRAP_DIR/Brewfile"; then
+if ! /bin/zsh "$BOOTSTRAP_DIR/bundle-setup.sh" "$BOOTSTRAP_DIR/Brewfile"; then
     BUNDLE_FAILED="yes"
 fi
 brew cleanup
@@ -357,34 +366,34 @@ else
 fi
 
 green_echo "SET PREFERENCES"
-optional_stage preferences bash "$BOOTSTRAP_DIR/preferences.sh"
+optional_stage preferences /bin/zsh "$BOOTSTRAP_DIR/preferences.sh"
 
 green_echo "SETUP THE DOCK"
-optional_stage dock bash "$BOOTSTRAP_DIR/dock-setup.sh"
+optional_stage dock /bin/zsh "$BOOTSTRAP_DIR/dock-setup.sh"
 
 green_echo "SETTING FIREFOX PREFERENCES"
-optional_stage firefox bash "$BOOTSTRAP_DIR/firefox-setup.sh"
+optional_stage firefox /bin/zsh "$BOOTSTRAP_DIR/firefox-setup.sh"
 
 green_echo "INSTALLING CODEX"
-optional_stage codex bash "$BOOTSTRAP_DIR/codex-setup.sh"
+optional_stage codex /bin/zsh "$BOOTSTRAP_DIR/codex-setup.sh"
 
 green_echo "INSTALLING NPM AGENTS"
-optional_stage npm bash "$BOOTSTRAP_DIR/npm-setup.sh"
+optional_stage npm /bin/zsh "$BOOTSTRAP_DIR/npm-setup.sh"
 
 green_echo "INSTALLING LATEX ENVIRONMENT"
-optional_stage latex bash "$BOOTSTRAP_DIR/latex-setup.sh"
+optional_stage latex /bin/zsh "$BOOTSTRAP_DIR/latex-setup.sh"
 
 green_echo "INSTALLING ARTCRAFT LAUNCHER"
-optional_stage artcraft bash "$BOOTSTRAP_DIR/artcraft-setup.sh"
+optional_stage artcraft /bin/zsh "$BOOTSTRAP_DIR/artcraft-setup.sh"
 
 green_echo "SETTING UP LCEDA PRO (CHINA EDITION)"
-optional_stage lceda bash "$BOOTSTRAP_DIR/lceda-setup.sh"
+optional_stage lceda /bin/zsh "$BOOTSTRAP_DIR/lceda-setup.sh"
 
 green_echo "OPTIONAL SOCIAL APPS"
-optional_stage social bash "$BOOTSTRAP_DIR/social-setup.sh"
+optional_stage social /bin/zsh "$BOOTSTRAP_DIR/social-setup.sh"
 
 green_echo "EXTRA APP STORE APPS"
-optional_stage appstore bash "$BOOTSTRAP_DIR/appstore-setup.sh"
+optional_stage appstore /bin/zsh "$BOOTSTRAP_DIR/appstore-setup.sh"
 
 green_echo "INSTALLING GITHUB REPOSITORIES"
 while read -r repo; do
@@ -410,7 +419,7 @@ if [ "${RUN_HOME_INSTALL:-0}" = 1 ] && [ -x "$GIT_DIR/home/install.sh" ]; then
 fi
 
 green_echo "VERIFYING INSTALLATION"
-if ! bash "$BOOTSTRAP_DIR/verify.sh"; then BUNDLE_FAILED=yes; fi
+if ! /bin/zsh "$BOOTSTRAP_DIR/verify.sh"; then BUNDLE_FAILED=yes; fi
 
 green_echo "INSTALLATION SUMMARY"
 if [ -n "$OPTIONAL_FAILED" ]; then
@@ -421,4 +430,5 @@ if [ -n "$BUNDLE_FAILED" ]; then
     echo "WARNING: Homebrew packages or the final checks failed; review the output and re-run." >&2
     exit 1
 fi
+printf "[####################] All required stages finished. Optional failures, if any, are listed above.\n"
 echo "Done. Open a new terminal for PATH changes."
