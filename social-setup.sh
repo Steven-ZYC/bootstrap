@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/zsh
 
 # Optional social and chat apps from social-apps.txt, installed as Homebrew
 # casks, which download from each vendor's own servers.
@@ -42,10 +42,10 @@ if [ -z "$choice" ]; then
         if installed "$token"; then
             mark="  (installed)"
         fi
-        echo "  $((i + 1))) ${names[$i]}$mark"
+        echo "  $((i + 1))) ${names[$((i + 1))]}$mark"
         i=$((i + 1))
     done
-    read -r -p "Numbers to install (e.g. 1 3), a = all, Enter = none: " choice < /dev/tty
+    read -r "choice?Numbers to install (e.g. 1 3), a = all, Enter = none: " < /dev/tty
 fi
 
 selected=()
@@ -64,12 +64,13 @@ case "$choice" in
     ""|none|n|N) ;;
     all|a|A) selected=("${tokens[@]}") ;;
     *)
-        for item in $(echo "$choice" | tr ',' ' '); do
+        choice="${choice//,/ }"
+        for item in ${=choice}; do
             case "$item" in
                 *[!0-9]*) add_selected "$item" ;;
                 *)
                     if [ "$item" -ge 1 ] && [ "$item" -le "${#tokens[@]}" ]; then
-                        add_selected "${tokens[$((item - 1))]}"
+                        add_selected "${tokens[$item]}"
                     else
                         echo "Ignoring unknown number: $item" >&2
                     fi
@@ -93,7 +94,7 @@ for token in "${selected[@]}"; do
     host="$(brew info --cask --json=v2 "$token" 2> /dev/null \
         | jq -r '.casks[0].url // empty' 2> /dev/null | awk -F/ '{print $3}')"
     echo "Installing $token (downloads from ${host:-the vendor})"
-    if ! brew install --cask "$token"; then
+    if ! brew install --verbose --cask "$token"; then
         failed+=("$token")
     fi
 done
