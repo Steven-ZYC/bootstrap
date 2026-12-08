@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/zsh
 
 # Install Mac App Store apps you already own, from appstore-apps.txt.
 # Needs you signed in to the App Store app with the Apple ID that bought them.
