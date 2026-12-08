@@ -13,7 +13,7 @@ if ! command -v mas > /dev/null 2>&1; then
 fi
 
 failed=()
-while IFS='|' read -r id name _; do
+while IFS='|' read -r id name extra; do
     case "$id" in ""|"#"*) continue ;; esac
     name="${name:-$id}"
     if mas list | awk '{print $1}' | grep -qx "$id"; then
