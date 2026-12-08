@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/zsh
 set -eu
 export PATH="/Library/TeX/texbin:/opt/homebrew/bin:$PATH"
 for cmd in pdflatex xelatex lualatex latexmk biber tlmgr; do

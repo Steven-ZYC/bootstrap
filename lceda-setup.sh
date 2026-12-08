@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/zsh
 set -eu
 url="https://lceda.cn/page/download"
 marker="$HOME/Library/Application Support/bootstrap/lceda-confirmed"
@@ -13,14 +13,14 @@ fi
 echo "Install LCEDA Pro (China edition), Apple Silicon (arm64), from:"
 echo "$url"
 echo "Do not use the international EasyEDA Cask or bypass macOS security checks."
-read -r -p "Already installed? [y/N] " answer < /dev/tty
+read -r "answer?Already installed? [y/N] " < /dev/tty
 case "$answer" in
     y|Y|yes|YES) ;;
     *)
         open "$url" || true
         echo "Download the Pro Apple (arm64) ZIP, follow the vendor's installation instructions and launch the app."
         echo "Complete activation/sign-in manually as needed."
-        read -r -p "Installation completed? [y/N] " answer < /dev/tty
+        read -r "answer?Installation completed? [y/N] " < /dev/tty
         case "$answer" in
             y|Y|yes|YES) ;;
             *) echo "LCEDA Pro is still pending. Re-run this script later, or set SKIP_LCEDA=1." >&2; exit 1 ;;

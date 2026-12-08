@@ -11,10 +11,26 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Bash syntax and lint
+      - name: zsh syntax
+        shell: zsh {0}
         run: |
-          for script in *.sh; do /bin/bash -n "$script" || exit 1; done
-          brew install shellcheck
-          shellcheck -S error *.sh
+          for script in *.sh; do /bin/zsh -n "$script" || exit 1; done
+      - name: Package progress smoke test (mocked Homebrew)
+        shell: zsh {0}
+        run: |
+          set -e
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          printf '%s\n' 'brew "first"' 'cask "bad"' 'mas "Last", id: 123' > "$tmp/Brewfile"
+          printf '%s\n' '#!/bin/zsh' 'grep -q bad "${argv[-1]}" && exit 1' 'exit 0' > "$tmp/brew"
+          chmod +x "$tmp/brew"
+          if PATH="$tmp:$PATH" /bin/zsh bundle-setup.sh "$tmp/Brewfile" > "$tmp/output" 2>&1; then cat "$tmp/output"; exit 1; fi
+          cat "$tmp/output"
+          grep -F '3/3 processed | 2 OK | 1 failed' "$tmp/output"
+          grep -F 'FAILED: cask "bad"' "$tmp/output"
+          grep -F 'OK (installed or already present): mas "Last", id: 123' "$tmp/output"
+          printf '%s\n' 'brew "first"' 'cask "good"' > "$tmp/Brewfile"
+          PATH="$tmp:$PATH" /bin/zsh bundle-setup.sh "$tmp/Brewfile" > "$tmp/output" 2>&1
+          grep -F '2/2 processed | 2 OK | 0 failed' "$tmp/output"
       - name: Manifests
         run: ruby -c Brewfile

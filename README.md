@@ -8,19 +8,21 @@ Apple Silicon macOS development and research workstation setup.
 
 On a fresh Apple Silicon Mac, first review [bootstrap.sh](bootstrap.sh), then paste the block below into Terminal. The standalone entry point uses only built-in macOS tools, installs Command Line Tools through Software Update when a single matching package is offered, falls back to Apple's graphical installer if necessary, and repairs the developer path only if needed. It then clones `main` and prints the commit. An administrator password or GUI confirmation may be required.
 
-```bash
+```zsh
 bootstrap_start="$(mktemp)" && \
   /usr/bin/curl -fsSL https://raw.githubusercontent.com/Steven-ZYC/bootstrap/main/bootstrap.sh -o "$bootstrap_start" && \
-  /bin/bash "$bootstrap_start"
+  /bin/zsh "$bootstrap_start"
 ```
 
 Review the checked-out files before running the main installer:
 
-```bash
-cd ~/git/bootstrap && bash install.sh
+```zsh
+cd ~/git/bootstrap && zsh install.sh
 ```
 
 If the destination already exists, the download block stops without modifying it. Review the existing checkout and its branch (`git -C ~/git/bootstrap status -sb`) before re-running the installer or manually updating it. For a reproducible script revision, checkout a reviewed commit before running. The installer uses the local checkout, never pulls or clones a different bootstrap revision. Software versions are not pinned.
+
+The installer uses macOS's native zsh and shows stage progress, each Brewfile entry's result, and native download output. Package progress counts processed entries (not download bytes); failed entries are listed and the remaining entries still run. AlDente is no longer installed automatically; existing installations are not removed.
 
 - Homebrew: Brewfile (including balenaEtcher and Zoom); App Store login is manual.
 - LCEDA Pro (China edition): the installer guides you to the official Apple Silicon download and asks you to confirm manual installation; activation is manual. The disabled international EasyEDA Cask is not used.
@@ -28,11 +30,11 @@ If the destination already exists, the download block stops without modifying it
 - npm: Pi Coding Agent; authentication is manual.
 - Ice (menu bar manager) is in the Brewfile; macOS asks for its permissions on first launch.
 - Bambu Studio and Blip are in the Brewfile. Shadowrocket comes from the Mac App Store through `appstore-setup.sh` (list in `appstore-apps.txt`); it needs the App Store signed in with the Apple ID that bought it, and if `mas` can't fetch it the script tells you to install it by hand from your Purchased list.
-- Social apps are optional: the installer asks which of WeChat, WhatsApp, Discord, Telegram, Signal, Slack, QQ and Feishu you want, or set `SOCIAL_APPS=all`, `none` or `wechat,discord`. They are Homebrew casks that download from each vendor's own servers; edit `social-apps.txt` to change the list, or run `bash social-setup.sh` any time.
+- Social apps are optional: the installer asks which of WeChat, WhatsApp, Discord, Telegram, Signal, Slack, QQ and Feishu you want, or set `SOCIAL_APPS=all`, `none` or `wechat,discord`. They are Homebrew casks that download from each vendor's own servers; edit `social-apps.txt` to change the list, or run `zsh social-setup.sh` any time.
 - ArtCraft Launcher: latest stable official GitHub DMG, ARM64 preferred, universal fallback, digest/signature/architecture checks.
 - MacTeX No GUI, Noto fonts, Zotero and VS Code LaTeX Workshop.
 - macOS: tap-to-click only (plus requested hostname and optional SSH setup); only Dock pinned apps are changed. Firefox: vertical tabs and AI opt-out only.
-- See [Neovim quickstart](docs/NEOVIM-QUICKSTART.md) and run `bash verify.sh` after installation.
+- See [Neovim quickstart](docs/NEOVIM-QUICKSTART.md) and run `zsh verify.sh` after installation.
 
 ## Security and existing machines
 

@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/zsh
 
 # Install the Codex CLI from one of OpenAI's official channels.
 #   CODEX_METHOD=brew        Homebrew cask `codex` (default)
@@ -25,7 +25,7 @@ fi
 
 case "$method" in
     brew)
-        brew install --cask codex
+        brew install --verbose --cask codex
         ;;
     installer)
         tmp="$(mktemp -d)"

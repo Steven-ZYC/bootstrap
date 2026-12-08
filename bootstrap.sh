@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/zsh
 # Stage zero: run with macOS system tools only, before Git or Homebrew.
 set -euo pipefail
 export LC_ALL=C
@@ -46,7 +46,7 @@ if ! repair_path; then
         /usr/bin/xcode-select --install || true
         until repair_path; do
             echo "Complete the Apple installer, then press Enter (Ctrl-C to cancel)."
-            read -r _ </dev/tty || die "Installation not confirmed. Run this script again."
+            read -r confirmation < /dev/tty || die "Installation not confirmed. Run this script again."
         done
     fi
 fi
@@ -60,4 +60,4 @@ mkdir -p "$HOME/git"
 printf 'Checked-out commit: '
 /usr/bin/git -C "$repo" rev-parse HEAD
 printf '\nReview the checkout before running the main installer:\n'
-printf '  cd ~/git/bootstrap && bash install.sh\n'
+printf '  cd ~/git/bootstrap && zsh install.sh\n'

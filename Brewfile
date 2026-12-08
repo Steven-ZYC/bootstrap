@@ -61,7 +61,6 @@ cask "font-ubuntu"
 
 # Desktop applications (chat apps like WeChat, WhatsApp and Discord are optional,
 # see social-apps.txt and social-setup.sh)
-cask "aldente"
 cask "balenaetcher"
 cask "bambu-studio"
 cask "blip"

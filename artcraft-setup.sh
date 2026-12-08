@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/zsh
 set -euo pipefail
 [ "$(uname -s)" = Darwin ] && [ "$(uname -m)" = arm64 ] || exit 1
 export PATH="/opt/homebrew/bin:$PATH"
@@ -43,15 +43,15 @@ if [ -d "$dest" ]; then
         exit 0
     fi
 fi
-curl -fLSs --retry 3 --connect-timeout 20 "$url" -o "$tmp/launcher.dmg"
+curl -fL --progress-bar --retry 3 --connect-timeout 20 "$url" -o "$tmp/launcher.dmg"
 printf '%s  %s\n' "${digest#sha256:}" "$tmp/launcher.dmg" | shasum -a 256 -c -
 mkdir "$mount"
 hdiutil attach "$tmp/launcher.dmg" -readonly -nobrowse -mountpoint "$mount" >/dev/null
 mounted=1
-shopt -s nullglob
+setopt NULL_GLOB
 apps=("$mount"/*.app)
 [ "${#apps[@]}" -eq 1 ] || { echo "Unexpected DMG layout" >&2; exit 1; }
-app="${apps[0]}"
+app="${apps[1]}"
 codesign --verify --deep --strict "$app"
 spctl --assess --type execute "$app"
 exe="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
