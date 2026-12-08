@@ -1,13 +1,13 @@
-#!/usr/bin/env bash
+#!/bin/zsh
 set -eu
 dir="$(cd "$(dirname "$0")" && pwd)"
 profiles_dir="$HOME/Library/Application Support/Firefox/Profiles"
-shopt -s nullglob
+setopt NULL_GLOB
 profiles=("$profiles_dir"/*/)
 if [ "${#profiles[@]}" -eq 0 ]; then
     open -a Firefox
     echo "Open Firefox once; press Enter to apply preferences or Ctrl-C to stop."
-    read -r _ < /dev/tty
+    read -r confirmation < /dev/tty
     profiles=("$profiles_dir"/*/)
 fi
 [ "${#profiles[@]}" -gt 0 ] || { echo "No Firefox profiles; re-run this script later." >&2; exit 1; }
