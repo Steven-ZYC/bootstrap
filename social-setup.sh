@@ -14,7 +14,7 @@ dir="$(cd "$(dirname "$0")" && pwd)"
 
 tokens=()
 names=()
-while IFS='|' read -r token name _; do
+while IFS='|' read -r token name extra; do
     case "$token" in ""|"#"*) continue ;; esac
     tokens+=("$token")
     names+=("${name:-$token}")
